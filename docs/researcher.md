@@ -13,14 +13,10 @@ It's a **separate service** because it needs a full browser (Chromium) and Node.
 
 > بالعربي: MCP هو طريقة standard بتدّي الـ AI agent أدوات (tools). هنا الأداة هي متصفّح حقيقي: الـ agent يقدر يفتح صفحة ويقرا ويضغط على links، وهو اللي بيقرّر يعمل إيه.
 
-## Two research modes (`RESEARCH_MODE`)
+## How it researches
 
-| Mode | How it works | Why choose it |
-|---|---|---|
-| `mcp` (default) | A LangChain agent (`create_agent`) gets ~20 browser tools from the **Playwright MCP server** (`browser_navigate`, `browser_snapshot`, `browser_click`, ...), plans with a todo list and decides which pages to open | Flexible: the agent decides what to read. More LLM calls, and sometimes it opens wrong pages |
-| `simple` | Plain code reads Ahram Online through the **Fetch MCP server** and Google News RSS headlines. The LLM only summarises once | Cheaper and more predictable |
-
-You can set it in `.env` for everything, or choose it per run on the Research page.
+A LangChain agent (`create_agent`) gets browser tools from the **Playwright MCP server** (`browser_navigate`,
+`browser_snapshot`, `browser_click`, ...), plans with a todo list and decides by itself which pages to open.
 
 ## Configuration in `docker-compose.yml`
 
@@ -39,7 +35,7 @@ researcher:
 | Setting | Why |
 |---|---|
 | `build: ./researcher` | Its own uv project and Dockerfile (browser + Node) |
-| `env_file: .env` | Needs `OPENAI_API_KEY`, `LLM_MODEL`, `INGEST_API_KEY`, `RESEARCH_MODE`, `RESEARCH_TOOL_MAX_CHARS`, and the `LANGSMITH_*` settings for tracing |
+| `env_file: .env` | Needs `OPENAI_API_KEY`, `LLM_MODEL`, `INGEST_API_KEY`, `RESEARCH_TOOL_MAX_CHARS`, and the `LANGSMITH_*` settings for tracing |
 | `INGEST_URL: http://api:8000/ingest` | Where to save notes. The code also uses the same base address for live steps (`/internal/research-runs/...`) and to look up company names (`/api/instruments`) |
 | `ports: 8001:8001` | So you can call `POST /research` or open `/docs` from Windows for testing. The worker calls it as `http://researcher:8001` |
 | `depends_on: api` | Notes and steps are sent to the api |
@@ -52,7 +48,7 @@ researcher:
 | `apt-get install libatomic1 curl ca-certificates` | `libatomic1` is needed by Playwright's Node program (the build failed without it). `curl` + certificates are used to download Node |
 | NodeSource `setup_20.x` + `nodejs` | The Playwright MCP server is a Node.js program |
 | `npm install -g @playwright/mcp@0.0.75` | The MCP server. **Pinned version**, so a new release can't break it suddenly |
-| `uv sync` then `playwright install --with-deps chromium` | Installs Python packages (LangChain, `mcp-server-fetch`, ...) and downloads Chromium plus the Linux libraries it needs |
+| `uv sync` then `playwright install --with-deps chromium` | Installs Python packages (LangChain, ...) and downloads Chromium plus the Linux libraries it needs |
 | `PLAYWRIGHT_BROWSERS_PATH=/ms-playwright` | A fixed place for the browser, so the MCP server can find and reuse it |
 | `CMD uvicorn app.main:app --port 8001` | Runs the FastAPI researcher service |
 
@@ -61,8 +57,7 @@ researcher:
 | File | What it does |
 |---|---|
 | `agents/researcher/agent.py` | The research agent: `create_agent(model, playwright tools, response_format=ResearchNote, middleware)`, and `run()`, which streams its steps |
-| `agents/simple_research/agent.py` | The `simple` mode: code calls the Fetch MCP `fetch` tool on fixed pages, then one structured LLM call |
-| `mcp/client/` | `servers.py`: the two MCP servers (`playwright`, `fetch`). `manager.py`: `open_tools(name)`, which keeps one MCP session open for a whole run. `registry.py`: the tools each agent may use |
+| `mcp/client/` | `servers.py`: the MCP server (`playwright`). `manager.py`: `open_tools(name)`, which keeps one MCP session open for a whole run. `registry.py`: the tools each agent may use |
 | `agents/researcher/middleware.py` | What the model sees: trimming, summarising, todo list, limits, retries |
 | `services/news_sources.py` | Start pages and the Google News RSS search |
 | `agents/*/prompt.md` | The prompts, as text files |
@@ -88,11 +83,6 @@ The Playwright server offers 23 tools; the agent gets only the 8 a reader needs 
 | `--user-agent` (normal Chrome) | Some sites block "headless" browsers |
 | `--executable-path` | Reuse the Chromium already in `/ms-playwright` instead of downloading a second one |
 | `--no-zygote`, `--disable-gpu`, `--disable-dev-shm-usage` | Keep Chromium stable in a container: no GPU, and `/dev/shm` is small in Docker |
-
-**Fetch** (`python -m mcp_server_fetch`, the official server): reads one URL and returns it as Markdown.
-It keeps its default user agent (`ModelContextProtocol/1.0 ...`) and **respects robots.txt**. Google News does not allow
-automated agents in its robots.txt, so the headline search in `simple` mode is a plain HTTP request instead
-(the same as before), and Fetch MCP reads the news pages.
 
 ## Middleware: keeping the context small ([researcher/app/agents/researcher/middleware.py](../researcher/app/agents/researcher/middleware.py))
 

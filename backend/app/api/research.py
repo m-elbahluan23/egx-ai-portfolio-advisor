@@ -3,7 +3,6 @@
 from fastapi import APIRouter, Header, HTTPException
 
 from app.api.deps import require_key
-from app.core.config import RESEARCH_MODE
 from app.db import repo
 from app.schemas.api import ResearchFinish, ResearchStartRequest
 
@@ -17,8 +16,8 @@ def start_research(body: ResearchStartRequest):
     from app.worker import run_research
 
     topic = (body.topic or "").strip() or None
-    run = repo.create_research_run(topic, body.mode or RESEARCH_MODE)
-    run_research.delay(topic, run["id"], run["mode"])
+    run = repo.create_research_run(topic)
+    run_research.delay(topic, run["id"])
     return {"run_id": run["id"]}
 
 

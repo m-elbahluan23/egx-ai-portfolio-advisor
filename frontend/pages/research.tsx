@@ -2,8 +2,8 @@ import Head from "next/head";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Globe, ScanText, MousePointerClick, Keyboard, Hourglass, Wrench, Eye, Info, Server, Code2, Sparkles,
-  CheckCircle2, XCircle, Play, Loader2, Bot, FileCode, Clock, BookOpen, ExternalLink, ListChecks, Circle,
-  CircleDot, FileText, type LucideIcon,
+  CheckCircle2, XCircle, Play, Loader2, Clock, BookOpen, ExternalLink, ListChecks, Circle,
+  CircleDot, type LucideIcon,
 } from "lucide-react";
 import Layout from "@/components/Layout";
 import { showToast } from "@/components/Toast";
@@ -13,7 +13,6 @@ import { useI18n } from "@/lib/i18n";
 const TOOL_ICONS: Record<string, LucideIcon> = {
   browser_navigate: Globe, browser_navigate_back: Globe, browser_snapshot: ScanText,
   browser_click: MousePointerClick, browser_type: Keyboard, browser_press_key: Keyboard, browser_wait_for: Hourglass,
-  fetch: FileText,
 };
 const TODO_STYLE: Record<Todo["status"], { icon: LucideIcon; color: string }> = {
   completed: { icon: CheckCircle2, color: "text-emerald-600" },
@@ -52,7 +51,6 @@ function TodoList({ todos, labels }: { todos: Todo[]; labels: Record<Todo["statu
 export default function Research() {
   const { m, fill, date } = useI18n();
   const [topic, setTopic] = useState("");
-  const [mode, setMode] = useState<"mcp" | "simple">("mcp");
   const [run, setRun] = useState<ResearchRun | null>(null);
   const [runs, setRuns] = useState<ResearchRun[]>([]);
   const [docs, setDocs] = useState<ResearchDoc[]>([]);
@@ -84,7 +82,7 @@ export default function Research() {
 
   const start = async () => {
     try {
-      const { run_id } = await api.send<{ run_id: string }>("POST", "/api/research", { topic: topic.trim() || null, mode });
+      const { run_id } = await api.send<{ run_id: string }>("POST", "/api/research", { topic: topic.trim() || null });
       watch(run_id);
     } catch (e) {
       showToast("error", e instanceof Error ? e.message : m.errorGeneric);
@@ -115,21 +113,6 @@ export default function Research() {
                 <label htmlFor="topic" className="mb-1 block text-sm font-medium text-gray-700">{m.research.topic}</label>
                 <input id="topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder={m.research.topicPlaceholder} className="input" />
               </div>
-              <fieldset>
-                <legend className="mb-2 text-sm font-medium text-gray-700">{m.research.mode}</legend>
-                <div className="space-y-2">
-                  {([["mcp", Bot, m.research.modeMcp, m.research.modeMcpDesc], ["simple", FileCode, m.research.modeSimple, m.research.modeSimpleDesc]] as const).map(([key, Icon, label, desc]) => (
-                    <label key={key} className={`flex cursor-pointer gap-3 rounded-lg border-2 p-3 ${mode === key ? "border-primary bg-primary/5" : "border-gray-200"}`}>
-                      <input type="radio" name="mode" value={key} checked={mode === key} onChange={() => setMode(key)} className="sr-only" />
-                      <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${mode === key ? "text-primary" : "text-gray-400"}`} aria-hidden="true" />
-                      <span>
-                        <span className="block font-semibold text-dark">{label}</span>
-                        <span className="block text-xs text-gray-600">{desc}</span>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
               <button onClick={start} disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-ai-accent py-2.5 font-semibold text-white hover:bg-purple-700 disabled:opacity-50">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
                 {m.research.start}

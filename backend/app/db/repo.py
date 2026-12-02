@@ -225,11 +225,12 @@ def load_portfolio(user_id: str) -> dict:
 
 # ---------- research runs (shown live on the Research page) ----------
 
-def create_research_run(topic: str | None, mode: str, trigger: str = "manual") -> dict:
+def create_research_run(topic: str | None, trigger: str = "manual") -> dict:
+    # mode is always 'mcp' now; the column stays so older runs (some 'simple') still show
     return query_one(
         """INSERT INTO research_runs (topic, mode, trigger, status)
-           VALUES (%(t)s, %(m)s, %(g)s, 'pending') RETURNING *""",
-        {"t": topic, "m": mode, "g": trigger},
+           VALUES (%(t)s, 'mcp', %(g)s, 'pending') RETURNING *""",
+        {"t": topic, "g": trigger},
     )
 
 

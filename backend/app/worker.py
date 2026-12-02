@@ -10,7 +10,7 @@ import logging
 import httpx
 from celery import Celery
 
-from app.core.config import RESEARCH_MODE, RESEARCH_SCHEDULE_ENABLED, RESEARCHER_URL, VALKEY_URL
+from app.core.config import RESEARCH_SCHEDULE_ENABLED, RESEARCHER_URL, VALKEY_URL
 
 log = logging.getLogger(__name__)
 
@@ -75,16 +75,16 @@ def run_research(topic: str | None = None, run_id: str | None = None, mode: str 
 
     Every run is recorded in research_runs so the Research page can show it.
     Runs started by the 2-hour schedule have no run_id yet, so one is created here.
+    `mode` is ignored (there is only one research mode now); it stays so jobs queued earlier still run.
     """
     from app.db import repo
 
     if run_id is None:
-        run = repo.create_research_run(topic, mode or RESEARCH_MODE, trigger="schedule")
-        run_id, mode = run["id"], run["mode"]
+        run_id = repo.create_research_run(topic, trigger="schedule")["id"]
     try:
         response = httpx.post(
             f"{RESEARCHER_URL}/research",
-            json={"topic": topic, "mode": mode, "run_id": run_id},
+            json={"topic": topic, "run_id": run_id},
             timeout=300,
         )
         response.raise_for_status()

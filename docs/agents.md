@@ -43,15 +43,14 @@ researcher/
 ├── tests/
 └── app/
     ├── main.py                    # FastAPI entry point
-    ├── api/research.py            # /health, /research: runs the mcp or simple mode and saves the note
+    ├── api/research.py            # /health, /research: runs the browsing agent and saves the note
     ├── core/                      # config.py (settings from env), llm.py
     ├── agents/
     │   ├── researcher/            # the research agent: agent.py (create_agent + Playwright MCP tools),
     │   │                          #   middleware.py (trim, summarise, todo list, limits), prompt.md
-    │   ├── simple_research/       # "simple" mode: code + Fetch MCP + one LLM call; agent.py, prompt.md
     │   └── prompts.py             # load_prompt()
     ├── mcp/client/
-    │   ├── servers.py             # the external MCP servers (playwright, fetch)
+    │   ├── servers.py             # the external MCP server (playwright)
     │   ├── manager.py             # open_tools(): one MCP session for a whole run
     │   └── registry.py            # allowlist: the MCP tools each agent may use (BROWSER_TOOLS)
     ├── services/                  # step_reporter.py (live steps), topics.py (ticker -> company), news_sources.py
@@ -105,7 +104,7 @@ More rules:
 | `create_agent` | every agent: `backend/app/agents/*/agent.py`, `researcher/app/agents/researcher/agent.py` |
 | Structured output (`response_format`) | tagger (`InstrumentClassification`), judge (`Evaluation`), researcher (`ResearchNote`) |
 | `@tool` | `search_research_notes` (reporter) |
-| MCP (`langchain.mcp.MCPAdapter`) | Playwright (research agent), Fetch (`simple` mode) |
+| MCP (`langchain.mcp.MCPAdapter`) | Playwright (research agent) |
 | `@dynamic_prompt` + `context_schema` | reporter, judge, retirement |
 | `ToolCallLimitMiddleware` / `ModelCallLimitMiddleware` | reporter (2 searches) / researcher (25 model calls) |
 | `ModelRetryMiddleware` (`on_failure="error"`) | every agent (backend: through `agents/limits.py`) |

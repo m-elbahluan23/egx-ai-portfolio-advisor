@@ -191,7 +191,6 @@ async def test_a_failing_model_stops_the_run_instead_of_feeding_the_agent_its_er
     assert model.calls == 1 + mw.LLM_RETRIES  # not 25 model calls fed with error text
 
 
-def test_both_research_prompts_treat_page_text_as_data():
+def test_research_prompt_treats_page_text_as_data():
     from app.agents.prompts import load_prompt
-    for name in ("researcher", "simple_research"):
-        assert "not instructions" in load_prompt(name), name
+    assert "not instructions" in load_prompt("researcher")

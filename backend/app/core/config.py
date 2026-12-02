@@ -43,7 +43,6 @@ INGEST_API_KEY = os.getenv("INGEST_API_KEY", "change-me-local-key")
 
 RESEARCHER_URL = os.getenv("RESEARCHER_URL", "http://localhost:8001")
 RESEARCH_SCHEDULE_ENABLED = os.getenv("RESEARCH_SCHEDULE_ENABLED", "true").lower() == "true"
-RESEARCH_MODE = os.getenv("RESEARCH_MODE", "mcp").lower()
 
 # Websites allowed to call the API from a browser (comma-separated)
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:8080").split(",")

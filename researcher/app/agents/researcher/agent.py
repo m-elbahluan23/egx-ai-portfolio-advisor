@@ -1,4 +1,4 @@
-"""The research agent ("mcp" mode): browses by itself with the Playwright MCP tools.
+"""The research agent: browses by itself with the Playwright MCP tools.
 
 create_agent + MCP tools + structured output (ResearchNote) + middleware (trim, summarize,
 todo list, limits). run() streams the agent's steps so the Research page can show them live.

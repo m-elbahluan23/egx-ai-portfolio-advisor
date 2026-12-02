@@ -10,7 +10,7 @@ EGX AI Portfolio Advisor is an AI portfolio advisor for EGX (Egyptian Exchange) 
 |---|---|---|
 | `api` | `backend/` | FastAPI (`app.main:app`, port 8000) |
 | `worker` | `backend/` | Celery (`app.worker`) on Valkey. Runs the LangGraph analysis graph and the 2-hour research schedule |
-| `researcher` | `researcher/` | FastAPI (`app.main:app`, port 8001). An agent browses with the Playwright MCP server (`mcp` mode), or code reads pages with the Fetch MCP server (`simple` mode) |
+| `researcher` | `researcher/` | FastAPI (`app.main:app`, port 8001). An agent browses the web with the Playwright MCP server |
 | `web` | `frontend/` + `nginx/` | Next.js static export served by nginx (port 8080) |
 | `db` | `backend/migrations/` | PostgreSQL 16 + pgvector. It also holds the LangGraph checkpoints and long-term memory |
 | `ollama`, `valkey` | — | Local embeddings (all-minilm) and the job queue |
@@ -41,8 +41,7 @@ researcher/
   app/api/research.py      /health, /research
   app/core/                config.py, llm.py
   app/agents/researcher/   MCP browsing agent: agent.py, middleware.py, prompt.md
-  app/agents/simple_research/  "simple" mode: agent.py, prompt.md
-  app/mcp/client/          servers.py (playwright, fetch), manager.py (session lifecycle), registry.py (tool allowlist)
+  app/mcp/client/          servers.py (playwright), manager.py (session lifecycle), registry.py (tool allowlist)
   app/services/            step_reporter.py, topics.py, news_sources.py
   app/schemas/research.py  ResearchRequest, ResearchNote
   tests/
@@ -93,7 +92,7 @@ There is no cloud deployment. "Deploy" means rebuilding the containers: `docker 
 - **Change a prompt, run the evals** (`python -m evals.run`) before and after.
 - **Every agent must stop.** Backend agents use `limits(model_calls=N)` from `app/agents/limits.py`. Never use `ModelRetryMiddleware` with the default `on_failure="continue"`: an agent with structured output then loops on a failing model.
 - **Each agent gets only the tools it needs.** MCP tools are allowlisted in `researcher/app/mcp/client/registry.py`.
-- **Pin MCP server versions.** For example `@playwright/mcp@0.0.75` in the researcher Dockerfile, and `mcp-server-fetch` through uv.lock. Never `@latest`.
+- **Pin MCP server versions.** For example `@playwright/mcp@0.0.75` in the researcher Dockerfile. Never `@latest`.
 - **Don't rename the Celery task names** (`advisor.worker.*`). Queued jobs and the beat schedule refer to them by string.
 - **No `utils/` or `helpers/` folders.** Every folder name says what it holds.
 - If you move a file, update `langgraph.json`, both Dockerfiles, `docker-compose.yml`, the docs and the tests' monkeypatch targets.

@@ -48,7 +48,6 @@ All services read the same `.env` file (copy it from `.env.example`).
 | `LOCAL_USER_ID` | api, worker | There is no login, so all data belongs to this one user |
 | `INGEST_API_KEY` | api, researcher | A shared secret so only the researcher can save research notes |
 | `RESEARCH_SCHEDULE_ENABLED` | worker | Turn the 2-hour automatic research on or off (it costs OpenAI money) |
-| `RESEARCH_MODE` | researcher, worker | `mcp` = the agent browses by itself; `simple` = fixed pages, cheaper |
 
 ## Things that are the same for every service
 

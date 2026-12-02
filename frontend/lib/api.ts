@@ -122,7 +122,7 @@ export type Todo = { content: string; status: "pending" | "in_progress" | "compl
 export type ResearchRun = {
   id: string;
   topic: string | null;
-  mode: "mcp" | "simple";
+  mode: string;
   trigger: "manual" | "schedule";
   status: "pending" | "running" | "completed" | "failed";
   steps?: ResearchStep[];

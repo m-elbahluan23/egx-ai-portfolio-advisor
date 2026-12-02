@@ -1,17 +1,14 @@
 """External MCP servers the researcher starts (each as a local stdio process).
 
   playwright  a real headless browser (browser_navigate, browser_snapshot, browser_click, ...)
-              used by the research agent in "mcp" mode; it decides which pages to open.
+              used by the research agent; it decides which pages to open.
               Version pinned in the Dockerfile (@playwright/mcp@0.0.75).
-  fetch       the official Fetch MCP server: reads one URL as Markdown. Used by plain code in
-              "simple" mode. It respects robots.txt. Version pinned in uv.lock.
 """
 
 import glob
 import json
 import logging
 import os
-import sys
 import tempfile
 
 from app.core.config import USER_AGENT
@@ -39,9 +36,4 @@ def playwright_server() -> dict:
     return {"command": "playwright-mcp", "args": args + ["--config", config_path]}
 
 
-def fetch_server() -> dict:
-    # Default user agent ("ModelContextProtocol/1.0 ...") and robots.txt checks stay on
-    return {"command": sys.executable, "args": ["-m", "mcp_server_fetch"]}
-
-
-SERVERS = {"playwright": playwright_server, "fetch": fetch_server}
+SERVERS = {"playwright": playwright_server}

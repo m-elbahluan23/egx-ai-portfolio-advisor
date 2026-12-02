@@ -70,7 +70,6 @@ class SearchRequest(BaseModel):
 
 class ResearchStartRequest(BaseModel):
     topic: Optional[str] = None
-    mode: Optional[Literal["mcp", "simple"]] = None
 
 
 class ResearchFinish(BaseModel):

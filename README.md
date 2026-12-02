@@ -9,7 +9,7 @@ one `docker compose up`. The only outside service is the LLM API.
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![LangGraph](https://img.shields.io/badge/LangGraph-multi--agent-1C3C3C)
 ![LangChain](https://img.shields.io/badge/LangChain-v1-1C3C3C)
-![MCP](https://img.shields.io/badge/MCP-Playwright%20%7C%20Fetch-6E56CF)
+![MCP](https://img.shields.io/badge/MCP-Playwright-6E56CF)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
@@ -23,8 +23,7 @@ one `docker compose up`. The only outside service is the LLM API.
 - **RAG:** research notes are embedded locally (Ollama) and searched with **pgvector**; the reporter decides itself
   when to search them (tool calling).
 - **Browsing agent with MCP:** a LangChain agent reads live Egyptian market news through the **Playwright MCP server**
-  (plans with a todo list, tool allowlist, page text trimmed to keep costs down), or a cheaper mode through the
-  **Fetch MCP server**.
+  (plans with a todo list, tool allowlist, page text trimmed to keep costs down).
 - **Production habits:** jobs survive a crash (LangGraph Postgres checkpointer, resumed by Celery), long-term memory
   between analyses, every agent has retries, timeouts and call caps, prompt-injection guards, structured outputs.
 - **Evaluation:** an offline **eval suite** (code graders + LLM-as-judge) next to a pytest suite that runs without
@@ -38,7 +37,7 @@ one `docker compose up`. The only outside service is the LLM API.
 |---|---|
 | Agents and workflow | LangChain v1 (`create_agent`, middleware), LangGraph (`StateGraph`, checkpointer, store) |
 | LLM | OpenAI by default; any LangChain provider through `LLM_MODEL` |
-| Research tools | Playwright MCP and Fetch MCP servers |
+| Research tools | Playwright MCP server |
 | API | FastAPI (`api`) |
 | Background jobs | Celery worker + beat scheduler on Valkey (`worker`, `valkey`) |
 | Database and vectors | PostgreSQL 16 + pgvector (`db`) |
@@ -112,7 +111,7 @@ egx-ai-portfolio-advisor/
 ├── researcher/              research service (its own container)
 │   ├── app/
 │   │   ├── main.py, api/    FastAPI app, /research
-│   │   ├── agents/          researcher (MCP browsing), simple_research
+│   │   ├── agents/          researcher (MCP browsing agent)
 │   │   ├── mcp/client/      MCP servers, sessions, tool allowlist
 │   │   ├── services/        news sources, topics, live step reporting
 │   │   └── core/, schemas/
@@ -202,10 +201,7 @@ curl -X POST http://localhost:8000/search -H "Content-Type: application/json" -d
 
 - **Stocks:** 24 EGX blue chips are in `backend/scripts/seed.py`. Symbols are stored without `.CA` (COMI); `backend/app/services/prices.py` adds `.CA` for yfinance (COMI.CA). Add any other EGX ticker on the website, and the tagger agent classifies it.
 - **Retirement maths:** works in *today's* EGP. The returns are real (after inflation), so no inflation rate has to be guessed. They're rough assumptions, set in `backend/app/services/monte_carlo.py`.
-- **Research (`RESEARCH_MODE` in `.env`):**
-  - `mcp` (default): a LangChain agent gets a real browser through the **Playwright MCP server**, writes a short plan (todo list, shown live on the Research page) and decides by itself which pages to open. It starts from Ahram Online Business (no topic) or a Google News search of the last 90 days using the company name (topic or ticker). Every fact is dated, and currencies are copied exactly. Each page is cut to its readable text (`RESEARCH_TOOL_MAX_CHARS`) and long runs are summarised, to keep the cost down.
-  - `simple`: plain code reads Ahram Online through the **Fetch MCP server** (plus Google News headlines for a topic) and the AI only summarises: fewer OpenAI calls, less flexible.
-  - Try one mode once: add `"mode": "simple"` to the request body. A note is only saved if the sources had something useful.
+- **Research:** a LangChain agent gets a real browser through the **Playwright MCP server**, writes a short plan (todo list, shown live on the Research page) and decides by itself which pages to open. It starts from Ahram Online Business (no topic) or a Google News search of the last 90 days using the company name (topic or ticker). Every fact is dated, and currencies are copied exactly. Each page is cut to its readable text (`RESEARCH_TOOL_MAX_CHARS`) and long runs are summarised, to keep the cost down. A note is only saved if the sources had something useful.
 - **Start fresh** (deletes everything and reloads the EGX stocks): `docker compose exec api uv run python -m scripts.seed --reset`
 
 ## Costs

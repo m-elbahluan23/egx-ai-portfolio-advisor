@@ -12,5 +12,4 @@ class ResearchNote(BaseModel):
 
 class ResearchRequest(BaseModel):
     topic: str | None = None
-    mode: str | None = None    # override RESEARCH_MODE for one request: "mcp" or "simple"
     run_id: str | None = None  # research run to report live steps to
