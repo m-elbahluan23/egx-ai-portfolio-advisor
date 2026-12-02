@@ -154,6 +154,25 @@ def delete_position(position_id: str) -> None:
     execute("DELETE FROM positions WHERE id = %(id)s", {"id": position_id})
 
 
+# ---------- reset ----------
+
+# Order matters: children before parents (foreign keys). LangGraph's *_migrations tables are kept.
+DATA_TABLES = [
+    "jobs", "positions", "accounts", "instruments", "users",
+    "research_docs", "research_runs",
+    "checkpoint_writes", "checkpoint_blobs", "checkpoints",  # LangGraph checkpoints
+    "store",                                                   # LangGraph long-term memory
+]
+
+
+def reset_all_data() -> None:
+    """Delete every row of app data. Tables that don't exist yet are skipped."""
+    existing = {r["tablename"] for r in query("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")}
+    for table in DATA_TABLES:
+        if table in existing:
+            execute(f"DELETE FROM {table}")
+
+
 def user_symbols(user_id: str) -> list[str]:
     rows = query(
         """SELECT DISTINCT p.symbol FROM positions p

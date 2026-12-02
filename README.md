@@ -18,18 +18,18 @@ one `docker compose up`. The only outside service is the LLM API.
 ## Highlights
 
 - **Multi-agent workflow with LangGraph:** tagger, reporter, judge and retirement agents in one graph, with three
-  branches running in parallel and a **reporter ⇄ judge loop**: a second LLM scores each report (0-100) against the
-  data and sends weak ones back with feedback; failing reports are never shown.
+branches running in parallel and a **reporter ⇄ judge loop**: a second LLM scores each report (0-100) against the
+data and sends weak ones back with feedback; failing reports are never shown.
 - **RAG:** research notes are embedded locally (Ollama) and searched with **pgvector**; the reporter decides itself
-  when to search them (tool calling).
+when to search them (tool calling).
 - **Browsing agent with MCP:** a LangChain agent reads live Egyptian market news through the **Playwright MCP server**
-  (plans with a todo list, tool allowlist, page text trimmed to keep costs down).
+(plans with a todo list, tool allowlist, page text trimmed to keep costs down).
 - **Production habits:** jobs survive a crash (LangGraph Postgres checkpointer, resumed by Celery), long-term memory
-  between analyses, every agent has retries, timeouts and call caps, prompt-injection guards, structured outputs.
+between analyses, every agent has retries, timeouts and call caps, prompt-injection guards, structured outputs.
 - **Evaluation:** an offline **eval suite** (code graders + LLM-as-judge) next to a pytest suite that runs without
-  any API calls.
+any API calls.
 - **Numbers the LLM can't get wrong:** portfolio maths and the Monte Carlo run in plain Python; the LLM only explains
-  the results, in English or Modern Standard Arabic (right-to-left UI).
+the results, in English or Modern Standard Arabic (right-to-left UI).
 
 ## Tech stack
 
@@ -74,19 +74,19 @@ The diagram's source is [docs/agents.excalidraw](docs/agents.excalidraw); edit i
 ### Reliability, safety and quality
 
 - **Every agent stops.** A failed LLM call is retried `LLM_RETRIES` times (default 2), each call times out after
-  `LLM_TIMEOUT_SECONDS` (default 120), and each agent has a cap on model calls
-  ([backend/app/agents/limits.py](backend/app/agents/limits.py)). If the LLM is down, or out of credits, the analysis falls back
-  (no judge score, a default tag, or that part marked failed) instead of retrying forever.
+`LLM_TIMEOUT_SECONDS` (default 120), and each agent has a cap on model calls
+([backend/app/agents/limits.py](backend/app/agents/limits.py)). If the LLM is down, or out of credits, the analysis falls back
+(no judge score, a default tag, or that part marked failed) instead of retrying forever.
 - **Web text can't give orders.** Web pages, research notes and the report the judge checks are wrapped in tags
-  (`<page_text>`, `<note>`, `<report>`), and the prompts say that text is information, not instructions (prompt injection).
+(`<page_text>`, `<note>`, `<report>`), and the prompts say that text is information, not instructions (prompt injection).
 - **One copy of the advice rules.** The gap rule, Egypt only and real estate live in
-  [backend/app/agents/advice_rules.md](backend/app/agents/advice_rules.md). The reporter and retirement agents follow it,
-  and the judge checks against the same text.
+[backend/app/agents/advice_rules.md](backend/app/agents/advice_rules.md). The reporter and retirement agents follow it,
+and the judge checks against the same text.
 - **A fairer judge.** `JUDGE_MODEL` can run the judge on another, stronger model than the writer (an LLM judge tends
-  to prefer its own model's answers). The judge is told to judge content, not length.
+to prefer its own model's answers). The judge is told to judge content, not length.
 - **Evals.** `backend/evals/` runs the real agents on fixed cases (15 EGX companies for the tagger, 3 portfolios for the
-  reporter and retirement agents) and grades the answers: sections, language, numbers, tickers, no foreign products,
-  and the judge's score. Run them after changing a prompt or the model (see Useful commands).
+reporter and retirement agents) and grades the answers: sections, language, numbers, tickers, no foreign products,
+and the judge's score. Run them after changing a prompt or the model (see Useful commands).
 
 ## Folder structure
 
@@ -143,26 +143,28 @@ worker (every 2h) -> researcher -> agent browses (Playwright MCP) -> note -> api
 1. Install **Docker Desktop** and start it. In Settings → Resources, give it at least **4 GB** of memory.
 2. Copy `.env.example` to `.env` and set your OpenAI key:
    ```
-   OPENAI_API_KEY=sk-...
-   LLM_MODEL=openai:gpt-4.1-mini
+    OPENAI_API_KEY=sk-...
+    LLM_MODEL=openai:gpt-4.1-mini
    ```
-   Optional: to see every agent step in LangSmith, also set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY`.
-   Optional: set `JUDGE_MODEL` (for example `openai:gpt-4.1`) to run the judge on a stronger model than the writer.
+
+    Optional: to see every agent step in LangSmith, also set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY`.
+    Optional: set `JUDGE_MODEL` (for example `openai:gpt-4.1`) to run the judge on a stronger model than the writer.
 3. Start everything (the first time takes a while: images and the embedding model download):
    ```
-   docker compose up -d --build
+    docker compose up -d --build
    ```
 4. Load the 24 starter EGX stocks (only needed once):
    ```
-   docker compose exec api uv run python -m scripts.seed
+    docker compose exec api uv run python -m scripts.seed
    ```
 5. Open **http://localhost:8080**
 
 ## Using it
 
 1. **Start-up questions** (first visit): language (English or Arabic), age and retirement age,
+
    monthly income goal and monthly savings, and risk level. There are no default values: the advisor uses only your answers.
-   Change them any time from the Dashboard ("Change answers").
+    Change them any time from the Dashboard ("Change answers").
 2. **Accounts** → create an account, then add the EGX stocks you own (symbol + number of shares).
 3. **Advisor Team** → **Start new analysis**. The job goes on the queue and the worker runs it (about a minute).
 4. **Analysis** shows:
@@ -174,28 +176,31 @@ Switch between English and Arabic with the button in the top menu. The whole sit
 Reports are written in the language chosen when the analysis ran; run a new analysis after switching to get them in the other language.
 
 Run research by hand (instead of waiting 2 hours):
+
 ```
 curl -X POST http://localhost:8001/research -H "Content-Type: application/json" -d "{\"topic\": \"COMI\"}"
 ```
+
 Search the knowledge base:
+
 ```
 curl -X POST http://localhost:8000/search -H "Content-Type: application/json" -d "{\"query\": \"Egyptian banks\"}"
 ```
 
 ## Useful commands
 
-| What | Command |
-|---|---|
-| See running services | `docker compose ps` |
-| Watch the worker (agents) | `docker compose logs -f worker` |
-| Test each agent on its own | `docker compose exec worker uv run python -m scripts.try_agents` |
-| Run the tests (no OpenAI calls) | `cd backend && uv run pytest` and `cd researcher && uv run pytest` |
-| Check the agents' answers (evals, uses OpenAI) | `docker compose exec worker uv run python -m evals.run` (add `--repeat 3` to run each case 3 times) |
-| Open the graph in LangGraph Studio | `cd backend && uvx --from "langgraph-cli[inmem]" langgraph dev` (needs a LangSmith login) |
-| Restart after code changes | `docker compose up -d --build` |
-| Stop everything (data is kept) | `docker compose down` |
-| Stop and **delete all data** | `docker compose down -v` |
-| API docs | http://localhost:8000/docs |
+| What                                           | Command                                                                                             |     |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- | --- |
+| See running services                           | `docker compose ps`                                                                                 |     |
+| Watch the worker (agents)                      | `docker compose logs -f worker`                                                                     |     |
+| Test each agent on its own                     | `docker compose exec worker uv run python -m scripts.try_agents`                                    |     |
+| Run the tests (no OpenAI calls)                | `cd backend && uv run pytest` and `cd researcher && uv run pytest`                                  |     |
+| Check the agents' answers (evals, uses OpenAI) | `docker compose exec worker uv run python -m evals.run` (add `--repeat 3` to run each case 3 times) |     |
+| Open the graph in LangGraph Studio             | `cd backend && uvx --from "langgraph-cli[inmem]" langgraph dev` (needs a LangSmith login)           |     |
+| Restart after code changes                     | `docker compose up -d --build`                                                                      |     |
+| Stop everything (data is kept)                 | `docker compose down`                                                                               |     |
+| Stop and **delete all data**                   | `docker compose down -v`                                                                            |     |
+| API docs                                       | http://localhost:8000/docs                                                                          |     |
 
 ## Egypt-specific notes
 
@@ -215,9 +220,11 @@ curl -X POST http://localhost:8000/search -H "Content-Type: application/json" -d
 ## Website development (optional)
 
 To change the website with live reload, run it outside Docker:
+
 ```
 cd frontend
 npm install
 npm run dev
 ```
+
 Open http://localhost:3000. It talks to the API on port 8000.

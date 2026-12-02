@@ -2,7 +2,9 @@
 
 Run inside the api container:
   docker compose exec api uv run python -m scripts.seed           # add / update the stocks
-  docker compose exec api uv run python -m scripts.seed --reset   # first delete ALL data (user, accounts, jobs, instruments, research)
+  docker compose exec api uv run python -m scripts.seed --reset   # first delete ALL data (user, accounts, jobs, instruments, research, memory)
+  docker compose exec api uv run python -m scripts.seed --example # also add an example profile with 5 different accounts
+  docker compose exec api uv run python -m scripts.seed --reset --example   # start fresh with the example data
 
 Symbols are stored without the ".CA" suffix (COMI, not COMI.CA); services/prices.py adds it for yfinance.
 Prices are in EGP and were checked with yfinance on 26 Nov 2026 (each analysis refreshes them).
@@ -10,8 +12,8 @@ Prices are in EGP and were checked with yfinance on 26 Nov 2026 (each analysis r
 
 import sys
 
+from app.core.config import LOCAL_USER_ID
 from app.db import repo
-from app.db.session import execute
 
 EGYPT = {"egypt": 100}
 EQUITY = {"equity": 100}
@@ -66,11 +68,72 @@ INSTRUMENTS = [
 ]
 
 
+# Example data for the local user: start-up answers and accounts with different purposes.
+# cash_interest is a yearly rate as a fraction (0.20 = 20%).
+EXAMPLE_PROFILE = {
+    "language": "en",
+    "age": 35,
+    "retirement_age": 60,
+    "monthly_income_goal": 30000,
+    "monthly_savings": 5000,
+    "risk_level": "medium",
+}
+
+EXAMPLE_ACCOUNTS = [
+    {
+        "account_name": "Retirement Portfolio",
+        "account_purpose": "Long-term growth for retirement in 25 years. Buy and hold Egyptian blue chips.",
+        "cash_balance": 15000,
+        "cash_interest": 0,
+        "positions": {"COMI": 300, "SWDY": 120, "TMGH": 250, "ABUK": 150, "ETEL": 80, "EAST": 400},
+    },
+    {
+        "account_name": "Dividend Income",
+        "account_purpose": "Steady dividends to top up monthly income. Prefers defensive, cash-generating companies.",
+        "cash_balance": 8000,
+        "cash_interest": 0,
+        "positions": {"EAST": 600, "ETEL": 150, "MFPC": 300, "JUFO": 500, "EFID": 400},
+    },
+    {
+        "account_name": "Children's Education Fund",
+        "account_purpose": "University fees for the children in about 10 years. Moderate risk.",
+        "cash_balance": 20000,
+        "cash_interest": 0.20,
+        "positions": {"CIRA": 400, "CLHO": 600, "ISPH": 1000, "CIEB": 500},
+    },
+    {
+        "account_name": "Growth & Trading",
+        "account_purpose": "Higher-risk money for growth ideas, concentrated in fintech and real estate.",
+        "cash_balance": 5000,
+        "cash_interest": 0,
+        "positions": {"FWRY": 1500, "HRHO": 400, "PHDC": 2000, "EMFD": 1500, "ORHD": 1000},
+    },
+    {
+        "account_name": "Emergency Fund",
+        "account_purpose": "Six months of expenses kept in cash. Not for investing.",
+        "cash_balance": 60000,
+        "cash_interest": 0.20,
+        "positions": {},
+    },
+]
+
+
 def reset() -> None:
-    """Remove all data. The local user is re-created with Egypt defaults on the next API call."""
-    for table in ["jobs", "positions", "accounts", "instruments", "research_docs", "users"]:
-        execute(f"DELETE FROM {table}")
-    print("Deleted all users, accounts, positions, jobs, instruments and research documents")
+    """Remove all data. The local user is re-created on the next API call (or by --example)."""
+    repo.reset_all_data()
+    print("Deleted all users, accounts, positions, jobs, instruments, research and agent memory")
+
+
+def load_example() -> None:
+    """Fill in the start-up answers and add the example accounts (needs the instruments loaded first)."""
+    repo.save_profile(LOCAL_USER_ID, EXAMPLE_PROFILE)
+    print(f"  profile  {LOCAL_USER_ID}: age 35, retire at 60, medium risk")
+    for spec in EXAMPLE_ACCOUNTS:
+        positions = spec["positions"]
+        account = repo.create_account(LOCAL_USER_ID, {k: v for k, v in spec.items() if k != "positions"})
+        for symbol, quantity in positions.items():
+            repo.add_position(str(account["id"]), symbol, quantity)
+        print(f"  account  {spec['account_name']:26} {len(positions)} positions, {spec['cash_balance']:,} EGP cash")
 
 
 def main() -> None:
@@ -81,6 +144,9 @@ def main() -> None:
         print(f"  loaded {inst['symbol']:5} {inst['name']}")
     total = len(repo.list_instruments())
     print(f"Done: {total} instruments in the database")
+    if "--example" in sys.argv:
+        load_example()
+        print(f"Done: {len(repo.list_accounts(LOCAL_USER_ID))} example accounts")
 
 
 if __name__ == "__main__":
