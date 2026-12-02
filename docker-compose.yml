@@ -1,0 +1,104 @@
+# EGX AI Portfolio Advisor: every service running on your computer
+#   web (Nginx) -> api (FastAPI) -> valkey (queue) -> worker (Celery: planner + agents)
+#   researcher (Playwright) -> api /ingest -> ollama (embeddings) -> db (PostgreSQL + pgvector)
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./backend/migrations:/docker-entrypoint-initdb.d:ro   # runs 001_schema.sql on first start
+    ports:
+      - "127.0.0.1:5433:5432"   # 5433 on Windows: a local PostgreSQL may already use 5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  valkey:
+    image: valkey/valkey:8
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "127.0.0.1:11435:11434"   # 11435 on Windows: the Ollama desktop app may already use 11434
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # One-time job: download the embedding model into Ollama
+  ollama-pull:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${EMBED_MODEL}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: ./backend
+    env_file: .env
+    environment: &backend_env
+      POSTGRES_HOST: db
+      VALKEY_URL: redis://valkey:6379/0
+      OLLAMA_URL: http://ollama:11434
+      RESEARCHER_URL: http://researcher:8001
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+
+  worker:
+    build: ./backend
+    env_file: .env
+    environment: *backend_env
+    command: ["uv", "run", "celery", "-A", "app.worker", "worker", "-B", "--loglevel=info", "--concurrency=2"]
+    depends_on:
+      db:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+
+  researcher:
+    build: ./researcher
+    env_file: .env
+    environment:
+      INGEST_URL: http://api:8000/ingest
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      - api
+
+  web:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - api
+
+volumes:
+  db_data:
+  ollama_data:

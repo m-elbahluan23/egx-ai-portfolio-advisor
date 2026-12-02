@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  /* Custom colors for the EGX AI Financial Advisor */
+  --color-primary: #209DD7;        /* Primary blue */
+  --color-ai-accent: #753991;      /* Purple for AI/agent features */
+  --color-accent: #FFB707;         /* Yellow/gold accent */
+  --color-dark: #062147;           /* Dark navy */
+  --color-success: #10b981;        /* Green for positive */
+  --color-error: #ef4444;          /* Red for errors */
+  
+  /* Preserve defaults */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Light mode only - no dark mode for enterprise look */
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Inter", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+}
+
+html[lang="ar"] body {
+  font-family: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+}
+
+/* Form inputs */
+.input {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  outline: none;
+}
+.input:focus { box-shadow: 0 0 0 2px var(--color-primary); border-color: transparent; }
+
+/* AI reports (Markdown) */
+.report h2 { font-size: 1.25rem; font-weight: 700; color: var(--color-dark); margin: 1.5rem 0 0.5rem; }
+.report h3 { font-size: 1.05rem; font-weight: 600; color: var(--color-dark); margin: 1.1rem 0 0.4rem; }
+.report p { margin: 0.5rem 0; line-height: 1.8; color: #374151; }
+.report ul, .report ol { margin: 0.5rem 0; padding-inline-start: 1.5rem; line-height: 1.8; color: #374151; }
+.report ul { list-style: disc; }
+.report ol { list-style: decimal; }
+.report strong { color: var(--color-dark); }
+.report table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.9rem; }
+.report th, .report td { border: 1px solid #e5e7eb; padding: 0.4rem 0.6rem; text-align: start; }
+
+/* Stronger pulsing animation for agent activity */
+@keyframes strong-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.95);
+  }
+}
+
+.animate-strong-pulse {
+  animation: strong-pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Even stronger glow pulse for active agents */
+@keyframes glow-pulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 20px rgba(117, 57, 145, 0.5), 0 0 40px rgba(117, 57, 145, 0.3);
+  }
+  50% {
+    opacity: 0.7;
+    box-shadow: 0 0 30px rgba(117, 57, 145, 0.8), 0 0 60px rgba(117, 57, 145, 0.5);
+  }
+}
+
+.animate-glow-pulse {
+  animation: glow-pulse 1.5s ease-in-out infinite;
+}
+
+/* Toast slide-in animation */
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-in {
+  animation: slide-in 0.3s ease-out;
+}

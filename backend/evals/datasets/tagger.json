@@ -1,0 +1,19 @@
+[
+  {"symbol": "COMI", "name": "Commercial International Bank Egypt (CIB)", "sectors": ["financials"]},
+  {"symbol": "HRHO", "name": "EFG Holding", "sectors": ["financials"]},
+  {"symbol": "FWRY", "name": "Fawry for Banking Technology and Electronic Payments", "sectors": ["technology", "financials"]},
+  {"symbol": "ETEL", "name": "Telecom Egypt", "sectors": ["communication"]},
+  {"symbol": "EAST", "name": "Eastern Company", "sectors": ["consumer_staples"]},
+  {"symbol": "JUFO", "name": "Juhayna Food Industries", "sectors": ["consumer_staples"]},
+  {"symbol": "TMGH", "name": "Talaat Moustafa Group Holding", "sectors": ["real_estate"]},
+  {"symbol": "PHDC", "name": "Palm Hills Developments", "sectors": ["real_estate"]},
+  {"symbol": "SWDY", "name": "El Sewedy Electric", "sectors": ["industrials"]},
+  {"symbol": "ORAS", "name": "Orascom Construction", "sectors": ["industrials"]},
+  {"symbol": "ABUK", "name": "Abu Qir Fertilizers and Chemical Industries", "sectors": ["materials"]},
+  {"symbol": "AMOC", "name": "Alexandria Mineral Oils", "sectors": ["energy"]},
+  {"symbol": "CLHO", "name": "Cleopatra Hospitals Group", "sectors": ["healthcare"]},
+  {"symbol": "CIRA", "name": "Cairo for Investment and Real Estate Development (CIRA Education)", "sectors": ["consumer_discretionary"],
+   "why": "an education company whose legal name says Real Estate"},
+  {"symbol": "HELI", "name": "Heliopolis Housing and Development", "sectors": ["real_estate"],
+   "why": "once tagged as energy when only the symbol was given"}
+]

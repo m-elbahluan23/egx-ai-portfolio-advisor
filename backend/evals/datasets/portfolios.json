@@ -1,0 +1,43 @@
+[
+  {
+    "id": "balanced-en",
+    "why": "a normal portfolio, stocks 10 points below the target",
+    "user": {"language": "en", "age": 30, "retirement_age": 60, "monthly_income_goal": 20000,
+             "monthly_savings": 5000, "risk_level": "medium", "asset_class_targets": {"equity": 60, "safe": 40}},
+    "accounts": [
+      {"account_name": "Main", "cash_balance": 10000, "positions": [
+        ["COMI", "Commercial International Bank Egypt (CIB)", 60, 100, "financials"],
+        ["TMGH", "Talaat Moustafa Group Holding", 30, 100, "real_estate"]]},
+      {"account_name": "Second", "cash_balance": 0, "positions": [
+        ["FWRY", "Fawry for Banking Technology and Electronic Payments", 10, 100, "technology"]]}
+    ],
+    "notes": [{"text": "CIB reported record quarterly profit as interest rates stayed high.",
+               "metadata": {"topic": "COMI"}, "created_at": "2026-11-20T10:00:00"}]
+  },
+  {
+    "id": "concentrated-ar",
+    "why": "Arabic, one stock is 90% of the money in stocks, no research notes",
+    "user": {"language": "ar", "age": 45, "retirement_age": 60, "monthly_income_goal": 30000,
+             "monthly_savings": 8000, "risk_level": "medium", "asset_class_targets": {"equity": 60, "safe": 40}},
+    "accounts": [
+      {"account_name": "Main", "cash_balance": 20000, "positions": [
+        ["TMGH", "Talaat Moustafa Group Holding", 900, 100, "real_estate"],
+        ["EAST", "Eastern Company", 100, 100, "consumer_staples"]]}
+    ],
+    "notes": []
+  },
+  {
+    "id": "all-stocks-en",
+    "why": "low risk investor fully in stocks, so the advice must be to move some money to safer assets",
+    "user": {"language": "en", "age": 55, "retirement_age": 62, "monthly_income_goal": 15000,
+             "monthly_savings": 3000, "risk_level": "low", "asset_class_targets": {"equity": 30, "safe": 70}},
+    "accounts": [
+      {"account_name": "Main", "cash_balance": 0, "positions": [
+        ["SWDY", "El Sewedy Electric", 500, 116, "industrials"],
+        ["ABUK", "Abu Qir Fertilizers and Chemical Industries", 400, 73.5, "materials"],
+        ["CLHO", "Cleopatra Hospitals Group", 2000, 14.2, "healthcare"]]}
+    ],
+    "notes": [{"text": "EGX30 rose 4% in November on strong foreign inflows.",
+               "metadata": {"topic": "Egyptian stock market outlook"}, "created_at": "2026-11-28T09:00:00"}]
+  }
+]
